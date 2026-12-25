@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Distributor Ledger</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f5257">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#eef1ea;--card:#fff;--ink:#15281c;--mute:#5f6f63;--line:#d9e0d3;--brand:#1c4a32;--brand-ink:#fff;--due:#b23a1e;--ok:#1d7a45;--chip:#e5ebdf;--gold:#e3a812}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1712;--card:#18231b;--ink:#e8f0e8;--mute:#98ab9c;--line:#2b3a2f;--brand:#5fb585;--brand-ink:#08200f;--due:#f08b6c;--ok:#6fd49a;--chip:#223127;--gold:#f0bd3a}}
+:root[data-theme="dark"]{--bg:#0f1712;--card:#18231b;--ink:#e8f0e8;--mute:#98ab9c;--line:#2b3a2f;--brand:#5fb585;--brand-ink:#08200f;--due:#f08b6c;--ok:#6fd49a;--chip:#223127;--gold:#f0bd3a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*:before,*:after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 'Hind',system-ui,sans-serif;padding-bottom:84px}
+main{max-width:640px;margin:0 auto;padding:14px}
+h1{font-size:22px;margin:4px 0 2px}h2{font-size:17px;margin:18px 0 8px}
+.sub{color:var(--mute);font-size:14px}
+.hero{background:var(--brand);color:var(--brand-ink);border-radius:18px;padding:18px}
+.hero .big{font-size:38px;font-weight:700;line-height:1.1;margin-top:2px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.stat b{display:block;font-size:20px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px;cursor:pointer}
+.row .n{font-weight:600}.amt{font-weight:700;white-space:nowrap}
+.due{color:var(--due)}.ok{color:var(--ok)}
+button,input,textarea,select{font:inherit;color:inherit}
+.btn{background:var(--brand);color:var(--brand-ink);border:0;border-radius:10px;padding:11px 16px;font-weight:600;cursor:pointer}
+.btn.alt{background:var(--chip);color:var(--ink)}.btn.sm{padding:7px 12px;font-size:14px}
+.btn.del{background:transparent;color:var(--due);padding:4px 8px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,.row:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+input,textarea,select{width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px}
+input[type=checkbox]{width:22px;height:22px;flex:none;padding:0}
+.form{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.tabs{display:flex;gap:6px;margin:14px 0 8px}
+.tabs button{flex:1;border:0;background:var(--chip);border-radius:10px;padding:10px;font-weight:600;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--brand);color:var(--brand-ink)}
+.top{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
+nav button{flex:1;border:0;background:none;padding:8px 2px;font-weight:600;color:var(--mute);cursor:pointer;border-radius:10px;font-size:14px}
+nav button[aria-current=page]{color:var(--brand)}
+.empty{color:var(--mute);text-align:center;padding:22px 10px}
+.msg{position:fixed;left:50%;transform:translateX(-50%);bottom:90px;background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:20px;font-size:14px;z-index:5;max-width:90%;text-align:center}
+.item{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border:0}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.btns .btn{flex:1 1 140px}
+.sk{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px}
+.sk.warn{border-color:var(--due)}
+.skh{display:flex;gap:8px;align-items:center}
+.sn{color:var(--mute);min-width:24px;font-weight:600}
+.skg{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.step{display:flex;gap:4px}
+.step button{width:42px;flex:none;border:0;background:var(--chip);border-radius:10px;font-size:20px;cursor:pointer}
+.step input{text-align:center;min-width:0}
+.cl{font-weight:700;font-size:20px;padding:8px 0}
+.flag{color:var(--due);font-size:13px;margin-top:4px}
+.thumb{display:block;max-width:100%;max-height:220px;border-radius:10px;border:1px solid var(--line);margin:8px 0}
+.bar{height:8px;background:var(--chip);border-radius:6px;overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:var(--brand);width:0;transition:width .2s}
+.chk{display:flex;gap:10px;align-items:flex-start;margin:12px 0;font-size:15px}
+.chk span{color:var(--ink)}
+.note{background:var(--chip);border-radius:10px;padding:10px;font-size:14px;margin:10px 0}
+pre{background:var(--chip);border-radius:10px;padding:10px;font-size:12px;overflow-x:auto;white-space:pre}
+details{margin:8px 0}summary{cursor:pointer;font-weight:600}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+
+h1{font-size:24px;letter-spacing:-.01em}
+.hero{border-radius:16px;border-bottom:5px solid var(--gold);background-image:repeating-linear-gradient(115deg,transparent 0 14px,rgba(255,255,255,.05) 14px 16px)}
+.hero .big{font-size:40px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.pbar{height:7px;border-radius:5px;background:rgba(255,255,255,.22);margin-top:14px;overflow:hidden}.pbar i{display:block;height:100%;background:var(--gold);border-radius:5px}
+.pl{font-size:13px;margin-top:6px;opacity:.9}
+.stat,.row,.sk,.form{border-radius:14px;box-shadow:0 1px 0 rgba(0,0,0,.03)}
+.stat b,.amt{font-variant-numeric:tabular-nums}
+.row{border-left:4px solid var(--gold);transition:transform .12s}.row:active{transform:scale(.99)}
+.btn{min-height:44px;border-radius:12px}.btn.sm{min-height:36px}
+.btn.gold{background:var(--gold);color:#2a1d00}
+nav{box-shadow:0 -4px 16px rgba(0,0,0,.06)}
+nav button{font-size:13px;position:relative}
+nav button[aria-current=page]{color:var(--brand);box-shadow:inset 0 3px 0 var(--gold);background:var(--chip)}
+.tabs button[aria-selected=true]{background:var(--brand);color:var(--brand-ink);box-shadow:inset 0 -3px 0 var(--gold)}
+.dh{font-size:13px;font-weight:600;color:var(--mute);padding:12px 0 4px}
+.le{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 0;border-bottom:1px dashed var(--line)}
+.le:last-child{border:0}.le .a{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.le .bl{font-size:12px;color:var(--mute);text-align:right}
+.tg{display:inline-block;font-size:12px;font-weight:600;border-radius:6px;padding:1px 7px;background:var(--chip);margin-right:6px}
+.tg.b{color:var(--due)}.tg.p{color:var(--ok)}
+.av{width:38px;height:38px;border-radius:50%;background:var(--chip);color:var(--brand);display:grid;place-items:center;font-weight:700;flex:none}
+a.call{color:var(--brand);font-weight:600}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<input type="file" id="cam" accept="image/*" capture="environment" hidden>
+<input type="file" id="gal" accept="image/*" hidden>
+<nav><button id="n-home">Dashboard</button><button id="n-list">Distributors</button><button id="n-cust">Customers</button><button id="n-stock">Stock</button><button id="n-set">Settings</button></nav>
+<script>
+var KEY='distLedger.v1',CFK='distLedger.cfg';
+function norm(p){p=p||{};p.shop=p.shop||{name:'',gst:'',addr:'',mob:''};p.ds=p.ds||[];p.stock=p.stock||[];p.cust=p.cust||[];return p}
+var S=norm({shop:{name:'Shankar Beaj Bhandar',gst:'09ELXPK9818N2ZP',addr:'(Hathras road Iglas)',mob:'9897904060'}});
+try{var raw=localStorage.getItem(KEY);if(raw){var p0=JSON.parse(raw);if(p0&&p0.ds)S=norm(p0)}}catch(e){}
+var view='home',cur=null,tab='bills',q='',sq='',adding=false,addingItem=false,sc=null,ocrLang='eng';
+
+/* ---------- storage: this phone + your own Firebase ---------- */
+var DB=null,AU=null,cloud='off',cloudErr='',unsub=null,pushT=null;
+var CF=null;try{CF=JSON.parse(localStorage.getItem(CFK))}catch(e){}
+function lsave(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){lsave();clearTimeout(pushT);pushT=setTimeout(push,600)}
+function push(){if(!DB||!AU||!AU.currentUser)return;DB.doc('ledger/main').set({json:JSON.stringify(S),t:Date.now()}).catch(function(){toast('Cloud save failed. Kept on this phone.')})}
+function typing(){var a=document.activeElement;return a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.tagName==='SELECT')}
+function startCloud(){
+  if(!CF||!CF.config||!window.firebase){return}
+  try{
+    if(!firebase.apps.length)firebase.initializeApp(CF.config);
+    AU=firebase.auth();if(!DB){DB=firebase.firestore();DB.enablePersistence({synchronizeTabs:true}).catch(function(){})}cloud='connecting';
+    AU.onAuthStateChanged(function(u){
+      if(u)listen();else{cloud='login';if(unsub){unsub();unsub=null}render()}
+    });
+  }catch(e){cloud='error';cloudErr=e.message||'Setup problem'}
+}
+function listen(){
+  if(unsub)unsub();
+  unsub=DB.doc('ledger/main').onSnapshot(function(s){
+    if(s.metadata.hasPendingWrites)return;
+    cloud='online';
+    if(s.exists){try{var p=JSON.parse(s.data().json);if(p&&p.ds){S=norm(p);lsave()}}catch(e){}}
+    else push();
+    if(!typing()&&!(sc&&sc.st==='read'))render();
+  },function(err){cloud='error';cloudErr=err.message||'Could not reach your cloud';render()});
+}
+function statusTxt(){return cloud==='online'?'Synced to your cloud':cloud==='connecting'?'Connecting to your cloud…':cloud==='login'?'Cloud sign-in needed (Settings)':'Saved on this phone only'}
+
+/* ---------- helpers ---------- */
+function clone(o){return JSON.parse(JSON.stringify(o))}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function money(n){return Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function fq(n){return String(Math.round(Number(n||0)*1000)/1000)}
+function fd(d){if(!d)return '';var a=d.split('-');return a[2]+'-'+a[1]+'-'+a[0]}
+function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function sum(a){return a.reduce(function(t,x){return t+Number(x.amt)},0)}
+function tot(d){var b=sum(d.bills),p=sum(d.pays);return{b:b,p:p,r:b-p}}
+function toast(t){var e=document.createElement('div');e.className='msg';e.textContent=t;document.body.appendChild(e);setTimeout(function(){e.remove()},3200)}
+function go(v,id){if(sc&&sc.st==='read')return;view=v;cur=id||null;adding=false;addingItem=false;tab='bills';q='';sq='';render();window.scrollTo(0,0)}
+function find(id){return S.ds.filter(function(d){return d.id===id})[0]}
+function saveBlob(blob,name){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500)}
+function closing(i){return Number(i.open||0)-Number(i.issue||0)}
+
+/* ---------- render ---------- */
+function render(){
+  if(sc&&sc.st==='review')syncRows();
+  ['home','list','stock','set'].forEach(function(k){var b=document.getElementById('n-'+k);b.setAttribute('aria-current',(view===k||(view==='dist'&&k==='list'))?'page':'false')});
+  var a=document.getElementById('app');
+  if(view==='home')a.innerHTML=home();
+  else if(view==='list')a.innerHTML=list();
+  else if(view==='dist'&&find(cur))a.innerHTML=dist(find(cur));
+  else if(view==='stock')a.innerHTML=stockView();
+  else if(view==='set')a.innerHTML=settings();
+  else{view='list';a.innerHTML=list()}
+}
+function home(){
+  var B=0,P=0;S.ds.forEach(function(d){var t=tot(d);B+=t.b;P+=t.p});
+  var top=S.ds.slice().sort(function(a,b){return tot(b).r-tot(a).r}).filter(function(d){return tot(d).r>0}).slice(0,5);
+  return '<h1>'+esc(S.shop.name)+'</h1><div class="sub">'+statusTxt()+'</div>'+
+  '<div class="hero" style="margin-top:12px"><div>Remaining to pay</div><div class="big">₹ '+money(B-P)+'</div></div>'+
+  '<div class="grid"><div class="stat"><span class="sub">Total distributors</span><b>'+S.ds.length+'</b></div>'+
+  '<div class="stat"><span class="sub">Total bills</span><b>₹ '+money(B)+'</b></div>'+
+  '<div class="stat" style="grid-column:span 2"><span class="sub">Amount paid so far</span><b class="ok">₹ '+money(P)+'</b></div></div>'+
+  '<h2>Highest dues</h2>'+(top.length?top.map(row).join(''):'<div class="empty">No pending dues.</div>');
+}
+function row(d){var t=tot(d);return '<div class="row" tabindex="0" role="button" data-open="'+d.id+'"><div><div class="n">'+esc(d.name)+'</div><div class="sub">'+esc(d.phone)+'</div></div><div class="amt '+(t.r>0?'due':'ok')+'">₹ '+money(t.r)+'</div></div>'}
+function list(){
+  var f=S.ds.filter(function(d){return d.name.toLowerCase().indexOf(q.toLowerCase())>-1});
+  return '<div class="top"><h1 style="flex:1">Distributors</h1><button class="btn sm" data-act="toggleAdd">'+(adding?'Close':'Add distributor')+'</button></div>'+
+  (adding?'<div class="form"><label>Name</label><input id="dn" autocomplete="off"><label>Address</label><input id="da"><label>Phone number</label><input id="dp" inputmode="tel"><div style="margin-top:12px"><button class="btn" data-act="addDist">Save distributor</button></div></div>':'')+
+  (S.ds.length>4?'<input id="search" placeholder="Search by name" value="'+esc(q)+'" style="margin:8px 0">':'')+
+  (f.length?f.map(row).join(''):'<div class="empty">'+(S.ds.length?'No match.':'No distributors yet. Tap “Add distributor” to start.')+'</div>');
+}
+function dist(d){
+  var t=tot(d),isB=tab==='bills',arr=(isB?d.bills:d.pays).slice().sort(function(a,b){return b.date<a.date?-1:1});
+  return '<div class="top"><button class="btn alt sm" data-act="back">Back</button><h1 style="flex:1;margin:0 0 0 6px">'+esc(d.name)+'</h1></div>'+
+  '<div class="sub">'+esc(d.addr)+(d.phone?' · '+esc(d.phone):'')+'</div>'+
+  '<div class="hero" style="margin-top:12px"><div>Remaining</div><div class="big">₹ '+money(t.r)+'</div></div>'+
+  '<div class="grid"><div class="stat"><span class="sub">Total bills</span><b>₹ '+money(t.b)+'</b></div><div class="stat"><span class="sub">Paid</span><b class="ok">₹ '+money(t.p)+'</b></div></div>'+
+  '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn" style="flex:1" data-act="pdf">Download report (PDF)</button><button class="btn del" data-act="delDist">Delete</button></div>'+
+  '<div class="tabs" role="tablist"><button role="tab" aria-selected="'+isB+'" data-tab="bills">Bills</button><button role="tab" aria-selected="'+!isB+'" data-tab="pays">Payments</button></div>'+
+  '<div class="form"><div class="two"><div><label>Date</label><input type="date" id="fd" value="'+today()+'"></div><div><label>'+(isB?'Bill no.':'Receipt no.')+'</label><input id="fn"></div></div><label>Amount (₹)</label><input id="fa" type="number" inputmode="decimal" min="0" step="0.01"><div style="margin-top:12px"><button class="btn" data-act="addEntry">'+(isB?'Add bill':'Add payment')+'</button></div></div>'+
+  '<div class="stat">'+(arr.length?arr.map(function(x){return '<div class="item"><div><b>₹ '+money(x.amt)+'</b><div class="sub">'+fd(x.date)+(x.no?' · No. '+esc(x.no):'')+'</div></div><button class="btn del" data-del="'+x.id+'">Remove</button></div>'}).join(''):'<div class="empty">No '+(isB?'bills':'payments')+' yet.</div>')+'</div>';
+}
+
+/* ---------- stock section (separate from dashboard totals) ---------- */
+function stockValue(){return S.stock.reduce(function(t,i){return t+Math.max(0,closing(i))*Number(i.rate||0)},0)}
+function stockView(){
+  var f=S.stock.filter(function(i){return i.name.toLowerCase().indexOf(sq.toLowerCase())>-1});
+  var h='<h1>Stock</h1><div class="sub">Items here do not change the dashboard totals.</div>';
+  if(sc)return h+scanPanel();
+  h+='<div class="form"><div class="btns" style="margin-top:0"><button class="btn" data-act="scanCam">Scan bill with camera</button><button class="btn alt" data-act="scanGal">Upload bill from gallery</button></div>'+
+    '<label for="lang">Bill language</label><select id="lang"><option value="eng"'+(ocrLang==='eng'?' selected':'')+'>English</option><option value="eng+hin"'+(ocrLang==='eng+hin'?' selected':'')+'>English + Hindi</option></select></div>'+
+    '<div class="grid"><div class="stat"><span class="sub">Items</span><b>'+S.stock.length+'</b></div><div class="stat"><span class="sub">Stock value (closing × rate)</span><b id="skval">₹ '+money(stockValue())+'</b></div></div>'+
+    '<div class="btns"><button class="btn alt" data-act="toggleItem">'+(addingItem?'Close':'Add item manually')+'</button><button class="btn alt" data-act="stockPdf">Report (PDF)</button><button class="btn alt" data-act="stockCsv">Report (Excel)</button></div>'+
+    (addingItem?'<div class="form"><label>Item name</label><input id="in" autocomplete="off"><div class="two"><div><label>Rate (₹)</label><input id="ir" type="number" inputmode="decimal" min="0" step="any"></div><div><label>Quantity</label><input id="iq" type="number" inputmode="decimal" min="0" step="any"></div></div><div style="margin-top:12px"><button class="btn" data-act="saveItem">Save item</button></div></div>':'')+
+    (S.stock.length>4?'<input id="ssearch" placeholder="Search item" value="'+esc(sq)+'" style="margin:10px 0">':'<div style="height:10px"></div>');
+  h+=f.length?f.map(function(i){return itemCard(i,S.stock.indexOf(i)+1)}).join(''):'<div class="empty">'+(S.stock.length?'No match.':'No items yet. Scan a bill or add an item.')+'</div>';
+  if(S.stock.length)h+='<div class="form"><b>New period</b><div class="sub">Moves every closing stock into opening stock and resets issue qty to 0.</div><div style="margin-top:10px"><button class="btn alt" data-act="rollover">Carry forward closing stock</button></div></div>';
+  return h;
+}
+function itemCard(i,n){
+  var c=closing(i);
+  return '<div class="sk"><div class="skh"><span class="sn">'+n+'.</span><input data-i="'+i.id+'" data-f="name" value="'+esc(i.name)+'" aria-label="Item name"><button class="btn del" data-itemdel="'+i.id+'">Remove</button></div>'+
+  '<div class="skg"><div><label>Rate (₹)</label><input type="number" inputmode="decimal" min="0" step="any" data-i="'+i.id+'" data-f="rate" value="'+fq(i.rate)+'"></div>'+
+  '<div><label>Opening stock</label><input type="number" inputmode="decimal" min="0" step="any" data-i="'+i.id+'" data-f="open" value="'+fq(i.open)+'"></div>'+
+  '<div><label>Issue qty</label><div class="step"><button data-act="iss-" data-id="'+i.id+'" aria-label="Decrease issue qty">−</button><input type="number" inputmode="decimal" min="0" step="any" data-i="'+i.id+'" data-f="issue" value="'+fq(i.issue)+'"><button data-act="iss+" data-id="'+i.id+'" aria-label="Increase issue qty">+</button></div></div>'+
+  '<div><label>Closing stock</label><div class="cl'+(c<0?' due':'')+'" id="cl-'+i.id+'">'+fq(c)+'</div></div></div></div>';
+}
+
+/* ---------- bill scan: photo → read → CHECK → add ---------- */
+function loadScript(u){return new Promise(function(res,rej){var s=document.createElement('script');s.src=u;s.onload=res;s.onerror=function(){rej(new Error('load'))};document.head.appendChild(s)})}
+function prep(file){return new Promise(function(res,rej){
+  var im=new Image(),u=URL.createObjectURL(file);
+  im.onload=function(){
+    var k=Math.min(1,2000/Math.max(im.width,im.height)),c=document.createElement('canvas');
+    c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+    var x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);
+    var id=x.getImageData(0,0,c.width,c.height),p=id.data;
+    for(var i=0;i<p.length;i+=4){var g=0.299*p[i]+0.587*p[i+1]+0.114*p[i+2];g=(g-128)*1.25+138;g=g<0?0:g>255?255:g;p[i]=p[i+1]=p[i+2]=g}
+    x.putImageData(id,0,0);URL.revokeObjectURL(u);res(c)};
+  im.onerror=function(){rej(new Error('img'))};im.src=u})}
+function blankRow(){return{id:uid(),name:'',qty:'',rate:'',flag:''}}
+function parseBill(text){
+  var SKIP=/\b(total|gst|gstin|cgst|sgst|igst|tax|discount|round|invoice|bill\s*no|date|phone|mob|mobile|bank|ifsc|a\/c|signature|words|thank|terms|subtotal|balance|paid|upi|qty|quantity|rate|hsn|particulars|description|amount|e\.?&?o\.?e)\b/i;
+  var rows=[];
+  text.split(/\r?\n/).forEach(function(line){
+    line=line.replace(/[|_\[\]{}~=]/g,' ').replace(/\s+/g,' ').trim();
+    if(line.length<6||SKIP.test(line))return;
+    line=line.replace(/^\d{1,3}\s*[\.\)\-:]?\s+(?=[A-Za-z\u0900-\u097F])/,'');
+    var re=/(^|\s)(\d[\d,]*(?:\.\d+)?)(?=\s|$)/g,m,tk=[];
+    while((m=re.exec(line))){tk.push({i:m.index+m[1].length,v:parseFloat(m[2].replace(/,/g,''))})}
+    if(tk.length<2)return;
+    var name=line.slice(0,tk[0].i).replace(/[\s\-:,\.\/\\]+$/,'').trim();
+    if((name.match(/[A-Za-z\u0900-\u097F]/g)||[]).length<2)return;
+    var nums=tk.map(function(t){return t.v}),found=null;
+    for(var k=nums.length-1;k>=1&&!found;k--)for(var a=0;a<k&&!found;a++)for(var b=a+1;b<k&&!found;b++){
+      if(nums[a]>0&&nums[b]>0&&Math.abs(nums[a]*nums[b]-nums[k])<=Math.max(1,nums[k]*0.02))found={q:nums[a],r:nums[b]}}
+    if(found)rows.push({id:uid(),name:name,qty:found.q,rate:found.r,flag:''});
+    else{var amt=nums[nums.length-1],qty=nums[0]>0&&nums[0]<=1000?nums[0]:1;
+      rows.push({id:uid(),name:name,qty:qty,rate:Math.round(amt/qty*100)/100,flag:'Not sure about this line. Please check.'})}
+  });
+  return rows;
+}
+function upd(){var m=document.getElementById('scmsg'),b=document.getElementById('scbar');if(m&&sc)m.textContent=sc.msg;if(b&&sc)b.style.width=sc.p+'%'}
+async function startScan(file){
+  if(!file)return;
+  view='stock';sc={st:'read',p:0,msg:'Preparing photo…',rows:[],img:'',ok:false};render();window.scrollTo(0,0);
+  var stage='photo';
+  try{
+    var c=await prep(file);sc.img=c.toDataURL('image/jpeg',0.5);sc.msg='Loading bill reader…';upd();
+    stage='reader download';
+    if(!window.Tesseract){
+      try{await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js')}
+      catch(e1){await loadScript('https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.1/tesseract.min.js')}
+    }
+    if(!window.Tesseract)throw new Error('reader blocked');
+    stage='reading text';
+    var r=await Tesseract.recognize(c,ocrLang,{logger:function(m){
+      if(!sc)return;
+      if(m.status==='recognizing text'){sc.p=Math.round(m.progress*100);sc.msg='Reading bill… '+sc.p+'%'}else{sc.msg='Preparing reader…'}
+      upd()}});
+    sc.rows=parseBill(r.data.text||'');sc.none=!sc.rows.length;if(sc.none)sc.rows=[blankRow()];sc.st='review';render();
+  }catch(e){
+    var why=(e&&(e.message||e.toString()))||'unknown';sc=null;render();
+    toast('Bill reading failed at '+stage+' ('+String(why).slice(0,60)+'). Check your internet and try again.');
+  }
+}
+function syncRows(){
+  if(!sc||sc.st!=='review')return;
+  document.querySelectorAll('[data-r]').forEach(function(el){
+    var r=sc.rows.filter(function(x){return x.id===el.dataset.r})[0];if(r)r[el.dataset.f]=el.value});
+  var c=document.getElementById('okchk');if(c)sc.ok=c.checked;
+}
+function scanPanel(){
+  if(sc.st==='read')return '<div class="form"><b>Reading your bill</b><div class="sub" id="scmsg">'+esc(sc.msg)+'</div><div class="bar"><i id="scbar" style="width:'+sc.p+'%"></i></div></div>';
+  var good=sc.rows.filter(function(r){return r.name.trim()&&Number(r.qty)>0}).length;
+  var h='<div class="form"><b>Check the items before adding</b><div class="sub">The reader can make mistakes. Compare with your bill and fix names, quantity and rate.</div>'+
+    (sc.img?'<img class="thumb" src="'+sc.img+'" alt="Your bill photo">':'')+
+    (sc.none?'<div class="note">No items could be read from this photo. Add them below, or go back and try a clearer photo.</div>':'')+'</div>';
+  h+=sc.rows.map(function(r,i){
+    var amt=(Number(r.qty)||0)*(Number(r.rate)||0);
+    return '<div class="sk'+(r.flag?' warn':'')+'"><div class="skh"><span class="sn">'+(i+1)+'.</span><input data-r="'+r.id+'" data-f="name" value="'+esc(r.name)+'" placeholder="Item name" aria-label="Item name"><button class="btn del" data-rowdel="'+r.id+'">Remove</button></div>'+
+    '<div class="skg"><div><label>Quantity</label><input type="number" inputmode="decimal" min="0" step="any" data-r="'+r.id+'" data-f="qty" value="'+esc(r.qty)+'"></div>'+
+    '<div><label>Rate (₹)</label><input type="number" inputmode="decimal" min="0" step="any" data-r="'+r.id+'" data-f="rate" value="'+esc(r.rate)+'"></div></div>'+
+    '<div class="sub">Line amount: ₹ '+money(amt)+'</div>'+(r.flag?'<div class="flag">'+esc(r.flag)+'</div>':'')+'</div>'}).join('');
+  h+='<div class="btns"><button class="btn alt" data-act="addRow">Add another row</button></div>'+
+    '<div class="form"><label class="chk" for="okchk" style="margin:0"><input type="checkbox" id="okchk" data-act="okchk"'+(sc.ok?' checked':'')+'><span>I have checked all '+good+' items. Names, quantity and rate are correct.</span></label>'+
+    '<div class="sub" style="margin-top:8px">Items with the same name as existing stock will add to its opening stock.</div>'+
+    '<div class="btns"><button class="btn" data-act="confirmScan"'+(sc.ok&&good?'':' disabled')+'>Add to stock</button><button class="btn alt" data-act="cancelScan">Cancel</button></div></div>';
+  return h;
+}
+function confirmScan(){
+  syncRows();
+  if(!sc.ok)return toast('Tick the box after checking all items');
+  var n=0,u=0;
+  sc.rows.forEach(function(r){
+    var nm=String(r.name).trim(),qty=parseFloat(r.qty),rate=parseFloat(r.rate)||0;
+    if(!nm||!(qty>0))return;
+    var ex=S.stock.filter(function(i){return i.name.toLowerCase()===nm.toLowerCase()})[0];
+    if(ex){ex.open=Number(ex.open||0)+qty;if(rate>0)ex.rate=rate;u++}
+    else{S.stock.push({id:uid(),name:nm,rate:rate,open:qty,issue:0});n++}
+  });
+  save();sc=null;toast(n+' new, '+u+' updated');render();window.scrollTo(0,0);
+}
+
+/* ---------- stock reports ---------- */
+function stockPdf(){
+  var J=window.jspdf;if(!J)return toast('PDF tool did not load. Check internet.');
+  if(!S.stock.length)return toast('No items in stock yet');
+  var doc=new J.jsPDF({unit:'mm',format:'a4'}),W=210,s=S.shop;
+  doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text(s.name||'',W/2,16,{align:'center'});
+  doc.setFontSize(10);doc.setFont('helvetica','normal');
+  doc.text('GST: '+(s.gst||''),W/2,22,{align:'center'});doc.text(s.addr||'',W/2,27,{align:'center'});doc.text('Mob. no: '+(s.mob||''),W/2,32,{align:'center'});
+  doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text('Stock Report',W/2,43,{align:'center'});
+  doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text('Date: '+fd(today()),W-14,43,{align:'right'});
+  var body=S.stock.map(function(i,k){return[String(k+1),i.name,fq(i.open),fq(i.issue),fq(closing(i)),money(i.rate)]});
+  doc.autoTable({startY:48,head:[['S.No','Item Name','Opening Stock','Issue Qty','Closing Stock','Rate (Rs.)']],body:body,
+    styles:{fontSize:9,cellPadding:2},headStyles:{fillColor:[230,230,230],textColor:20},theme:'plain',
+    columnStyles:{0:{cellWidth:14},2:{halign:'right'},3:{halign:'right'},4:{halign:'right'},5:{halign:'right'}},
+    didDrawCell:function(h){doc.setDrawColor(200);doc.line(h.cell.x,h.cell.y+h.cell.height,h.cell.x+h.cell.width,h.cell.y+h.cell.height)}});
+  saveBlob(doc.output('blob'),'Stock_report_'+today()+'.pdf');
+}
+function stockCsv(){
+  if(!S.stock.length)return toast('No items in stock yet');
+  var q2=function(v){return '"'+String(v).replace(/"/g,'""')+'"'};
+  var rows=[['S.No','Item Name','Opening Stock','Issue Qty','Closing Stock','Rate']].concat(S.stock.map(function(i,k){return[k+1,i.name,fq(i.open),fq(i.issue),fq(closing(i)),Number(i.rate||0).toFixed(2)]}));
+  saveBlob(new Blob(['\ufeff'+rows.map(function(r){return r.map(q2).join(',')}).join('\r\n')],{type:'text/csv;charset=utf-8'}),'Stock_report_'+today()+'.csv');
+}
+
+/* ---------- settings ---------- */
+function cloudBox(){
+  var st=cloud==='online'?'<b class="ok">Connected to your cloud</b><div class="sub">Accounts and stock are saved in your own Firebase project and open on any phone where you sign in.</div>'
+    :cloud==='connecting'?'<b>Connecting…</b>'
+    :cloud==='login'?'<b class="due">Sign in needed</b><div class="sub">Enter your cloud email and password below.</div>'
+    :cloud==='error'?'<b class="due">Problem</b><div class="sub">'+esc(cloudErr)+'</div>'
+    :'<b class="due">Not connected</b><div class="sub">Data is saved on this phone only. Connect your own Firebase to keep it in your cloud.</div>';
+  var cfgTxt=CF&&CF.config?JSON.stringify(CF.config):'';
+  return '<div class="form">'+st+
+  '<details><summary>How to set up (one time)</summary><div class="sub" style="margin-top:8px">1. Go to console.firebase.google.com and create a project (free plan is enough).<br>2. Build → Authentication → turn on Email/Password, then add one user (your email and a password).<br>3. Build → Firestore Database → Create database. Under Rules, paste this, replace YOUR_EMAIL_HERE with the email from step 2 (small letters), and Publish:<pre>rules_version = \'2\';\nservice cloud.firestore {\n  match /databases/{db}/documents {\n    match /ledger/{doc} {\n      allow read, write: if request.auth != null\n        &amp;&amp; request.auth.token.email == \'YOUR_EMAIL_HERE\';\n    }\n  }\n}</pre>4. Project settings → Your apps → Web (&lt;/&gt;) → copy the firebaseConfig and paste it below.<br>5. Host this file online (Firebase Hosting, Netlify or GitHub Pages) and open it from there. Cloud sign-in does not work when the file is opened from your phone storage. If you use Netlify or GitHub, add that address under Authentication → Settings → Authorized domains.</div></details>'+
+  '<label for="cfg">Firebase config</label><textarea id="cfg" rows="5" placeholder="apiKey: &quot;...&quot;, authDomain: &quot;...&quot;, projectId: &quot;...&quot;, ...">'+esc(cfgTxt)+'</textarea>'+
+  '<label for="cem">Cloud email</label><input id="cem" type="email" autocomplete="username" value="'+esc(CF&&CF.email||'')+'"><label for="cpw">Cloud password</label><input id="cpw" type="password" autocomplete="current-password">'+
+  '<div class="sub" style="margin-top:8px">If your cloud already has data, it replaces the copy on this phone.</div>'+
+  '<div class="btns"><button class="btn" data-act="connect">Connect and sign in</button>'+(CF?'<button class="btn alt" data-act="disconnect">Disconnect</button>':'')+'</div></div>';
+}
+function settings(){
+  var s=S.shop;
+  return '<h1>Settings</h1><div class="sub">These appear at the top of every report.</div><div class="form"><label>Shop name</label><input id="sn" value="'+esc(s.name)+'"><label>GST no.</label><input id="sg" value="'+esc(s.gst)+'"><label>Address</label><input id="sa" value="'+esc(s.addr)+'"><label>Mobile no.</label><input id="sm" value="'+esc(s.mob)+'"><div style="margin-top:12px"><button class="btn" data-act="saveShop">Save</button></div></div>'+
+  '<h2>Your cloud storage</h2>'+cloudBox()+'<h2>Backup</h2><div class="sub">An extra copy you can keep as a file. It includes distributors and stock.</div><div class="form"><button class="btn" data-act="backup">Download backup</button><label>Restore from backup file</label><input type="file" id="rf" accept=".json,application/json"></div>';
+}
+function parseCfg(t){var o={},re=/([A-Za-z]\w*)\s*["']?\s*:\s*["']([^"']+)["']/g,m;while((m=re.exec(t)))o[m[1]]=m[2];return o}
+async function connect(){
+  var cfg=parseCfg(document.getElementById('cfg').value),em=document.getElementById('cem').value.trim(),pw=document.getElementById('cpw').value;
+  if(!cfg.apiKey||!cfg.projectId)return toast('Paste the full Firebase config');
+  if(!em||!pw)return toast('Enter your cloud email and password');
+  var changed=!CF||JSON.stringify(CF.config)!==JSON.stringify(cfg);
+  CF={config:cfg,email:em};localStorage.setItem(CFK,JSON.stringify(CF));
+  if(firebase.apps.length&&changed){toast('Saved. Reloading…');return setTimeout(function(){location.reload()},900)}
+  if(!AU)startCloud();
+  if(!AU)return render();
+  try{await AU.signInWithEmailAndPassword(em,pw);toast('Signed in');document.getElementById('cpw').value=''}
+  catch(e){cloud='login';toast(e.code==='auth/invalid-credential'||e.code==='auth/wrong-password'||e.code==='auth/user-not-found'?'Wrong email or password':'Sign-in failed: '+(e.message||e.code));render()}
+}
+async function disconnect(){
+  try{if(AU)await AU.signOut()}catch(e){}
+  localStorage.removeItem(CFK);location.reload();
+}
+function pdf(d){
+  var J=window.jspdf;if(!J)return toast('PDF tool did not load');
+  var doc=new J.jsPDF({unit:'mm',format:'a4'}),W=210,s=S.shop;
+  doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text(s.name||'',W/2,16,{align:'center'});
+  doc.setFontSize(10);doc.setFont('helvetica','normal');
+  doc.text('GST: '+(s.gst||''),W/2,22,{align:'center'});doc.text(s.addr||'',W/2,27,{align:'center'});doc.text('Mob. no: '+(s.mob||''),W/2,32,{align:'center'});
+  doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('Vendor Outstanding',14,43);
+  doc.setFont('helvetica','normal');doc.text('Date: '+fd(today()),W-14,43,{align:'right'});
+  doc.setFont('helvetica','bold');doc.text(d.name,W/2,52,{align:'center'});
+  var ev=d.bills.map(function(x){return{date:x.date,no:x.no,type:'Bill',dr:0,cr:Number(x.amt)}}).concat(d.pays.map(function(x){return{date:x.date,no:x.no,type:'Payment',dr:Number(x.amt),cr:0}}));
+  ev.sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:(a.type==='Bill'?-1:1)});
+  var bal=0,rows=ev.map(function(e){bal+=e.cr-e.dr;return[fd(e.date),e.no||'',e.type,e.dr?money(e.dr):'0.00',e.cr?money(e.cr):'0.00',money(Math.abs(bal))+(bal>=0?' Cr':' Dr')]});
+  var t=tot(d);
+  doc.autoTable({startY:57,head:[['Doc. Date','Doc. No.','Transaction Type','Debit (Rs.)','Credit (Rs.)','Balance (Rs.)']],body:rows,
+    foot:[['Total','','',money(t.p),money(t.b),money(Math.abs(t.r))+(t.r>=0?' Cr':' Dr')]],
+    styles:{fontSize:9,cellPadding:2},headStyles:{fillColor:[230,230,230],textColor:20},footStyles:{fillColor:[255,255,255],textColor:20,fontStyle:'bold'},
+    columnStyles:{3:{halign:'right'},4:{halign:'right'},5:{halign:'right'}},theme:'plain',showFoot:'lastPage',
+    didParseCell:function(h){if(h.section!=='body'&&h.column.index>=3)h.cell.styles.halign='right'},
+    didDrawCell:function(h){if(h.section!=='foot'){doc.setDrawColor(200);doc.line(h.cell.x,h.cell.y+h.cell.height,h.cell.x+h.cell.width,h.cell.y+h.cell.height)}}});
+  saveBlob(doc.output('blob'),(d.name.replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'_')||'distributor')+'_report.pdf');
+}
+function custPdf(c){
+  var J=window.jspdf;if(!J)return toast('PDF tool did not load. Check internet.');
+  if(!c.e.length)return toast('No entries for this customer yet');
+  var doc=new J.jsPDF({unit:'mm',format:'a4'}),W=210,s=S.shop;
+  doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text(s.name||'',W/2,16,{align:'center'});
+  doc.setFontSize(10);doc.setFont('helvetica','normal');
+  doc.text('GST: '+(s.gst||''),W/2,22,{align:'center'});doc.text(s.addr||'',W/2,27,{align:'center'});doc.text('Mob. no: '+(s.mob||''),W/2,32,{align:'center'});
+  doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('Customer Bill',14,43);
+  doc.setFont('helvetica','normal');doc.text('Date: '+fd(today()),W-14,43,{align:'right'});
+  doc.setFont('helvetica','bold');doc.text(c.name,W/2,52,{align:'center'});
+  doc.setFont('helvetica','normal');doc.setFontSize(10);
+  var info=[c.vil,c.phone?'Mob: '+c.phone:''].filter(Boolean).join('  |  ');
+  if(info)doc.text(info,W/2,57,{align:'center'});
+  var ev=c.e.map(function(x,i){return{x:x,i:i}}).sort(function(a,b){return a.x.date<b.x.date?-1:a.x.date>b.x.date?1:a.i-b.i});
+  var bal=0,rows=ev.map(function(o){var x=o.x,buy=x.t==='b',am=Number(x.amt);bal+=buy?am:-am;
+    return[fd(x.date),x.items||'',buy?'Purchase':'Payment',buy?'0.00':money(am),buy?money(am):'0.00',money(Math.abs(bal))+(bal>=0?' Cr':' Dr')]});
+  var t=ct(c);
+  doc.autoTable({startY:62,head:[['Date','Items / Note','Type','Debit (Rs.)','Credit (Rs.)','Balance (Rs.)']],body:rows,
+    foot:[['Total','','',money(t.p),money(t.b),money(Math.abs(t.r))+(t.r>=0?' Cr':' Dr')]],showFoot:'lastPage',
+    styles:{fontSize:9,cellPadding:2},headStyles:{fillColor:[230,230,230],textColor:20},footStyles:{fillColor:[255,255,255],textColor:20,fontStyle:'bold'},
+    columnStyles:{0:{cellWidth:22},2:{cellWidth:20},3:{cellWidth:27,halign:'right'},4:{cellWidth:27,halign:'right'},5:{cellWidth:32,halign:'right'}},theme:'plain',
+    didParseCell:function(h){if(h.section!=='body'&&h.column.index>=3)h.cell.styles.halign='right'},
+    didDrawCell:function(h){if(h.section!=='foot'){doc.setDrawColor(200);doc.line(h.cell.x,h.cell.y+h.cell.height,h.cell.x+h.cell.width,h.cell.y+h.cell.height)}}});
+  saveBlob(doc.output('blob'),(c.name.replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'_')||'customer')+'_bill.pdf');
+}
+function backup(){saveBlob(new Blob([JSON.stringify(S)],{type:'application/json'}),'ledger_backup_'+today()+'.json')}
+
+/* ---------- events ---------- */
+document.addEventListener('click',function(e){
+  var t=e.target.closest('[data-open],[data-act],[data-tab],[data-del],[data-itemdel],[data-rowdel]');
+  if(t){
+  if(t.dataset.open)return go('dist',t.dataset.open);
+  if(t.dataset.tab){tab=t.dataset.tab;return render()}
+  if(t.dataset.itemdel){if(t.dataset.armed!=='1'){t.dataset.armed='1';t.textContent='Tap again';return}
+    S.stock=S.stock.filter(function(x){return x.id!==t.dataset.itemdel});save();return render()}
+  if(t.dataset.rowdel){syncRows();sc.rows=sc.rows.filter(function(x){return x.id!==t.dataset.rowdel});return render()}
+  if(t.dataset.del){var d0=find(cur),k=tab==='bills'?'bills':'pays';if(t.dataset.armed!=='1'){t.dataset.armed='1';t.textContent='Tap again to remove';return}
+    d0[k]=d0[k].filter(function(x){return x.id!==t.dataset.del});save();return render()}
+  var a=t.dataset.act,d=find(cur);
+  if(a==='okchk'){syncRows();return render()}
+  if(a==='toggleAdd'){adding=!adding;return render()}
+  if(a==='toggleItem'){addingItem=!addingItem;return render()}
+  if(a==='back')return go('list');
+  if(a==='addDist'){var n=document.getElementById('dn').value.trim();if(!n)return toast('Enter the distributor name');
+    var o={id:uid(),name:n,addr:document.getElementById('da').value.trim(),phone:document.getElementById('dp').value.trim(),bills:[],pays:[]};S.ds.push(o);save();return go('dist',o.id)}
+  if(a==='addEntry'){var am=parseFloat(document.getElementById('fa').value),dt=document.getElementById('fd').value;
+    if(!(am>0))return toast('Enter an amount');if(!dt)return toast('Pick a date');
+    (tab==='bills'?d.bills:d.pays).push({id:uid(),date:dt,no:document.getElementById('fn').value.trim(),amt:am});save();toast(tab==='bills'?'Bill added':'Payment added');return render()}
+  if(a==='delDist'){if(t.dataset.armed!=='1'){t.dataset.armed='1';t.textContent='Tap again to delete';return}
+    S.ds=S.ds.filter(function(x){return x.id!==cur});save();return go('list')}
+  if(a==='pdf')return pdf(d);
+  if(a==='backup')return backup();
+  if(a==='saveShop'){S.shop={name:document.getElementById('sn').value.trim(),gst:document.getElementById('sg').value.trim(),addr:document.getElementById('sa').value.trim(),mob:document.getElementById('sm').value.trim()};save();return toast('Saved')}
+  if(a==='scanCam'){document.getElementById('cam').value='';return document.getElementById('cam').click()}
+  if(a==='scanGal'){document.getElementById('gal').value='';return document.getElementById('gal').click()}
+  if(a==='addRow'){syncRows();sc.rows.push(blankRow());sc.none=false;return render()}
+  if(a==='cancelScan'){sc=null;return render()}
+  if(a==='confirmScan')return confirmScan();
+  if(a==='saveItem'){var nm=document.getElementById('in').value.trim(),rt=parseFloat(document.getElementById('ir').value)||0,qy=parseFloat(document.getElementById('iq').value);
+    if(!nm)return toast('Enter the item name');if(!(qy>=0))return toast('Enter the quantity');
+    var ex=S.stock.filter(function(i){return i.name.toLowerCase()===nm.toLowerCase()})[0];
+    if(ex){ex.open=Number(ex.open||0)+qy;if(rt>0)ex.rate=rt;toast('Added to existing item')}else{S.stock.push({id:uid(),name:nm,rate:rt,open:qy,issue:0});toast('Item added')}
+    save();addingItem=false;return render()}
+  if(a==='iss+'||a==='iss-'){var it=S.stock.filter(function(x){return x.id===t.dataset.id})[0];if(it){it.issue=Math.max(0,Number(it.issue||0)+(a==='iss+'?1:-1));save();render()}return}
+  if(a==='stockPdf')return stockPdf();
+  if(a==='stockCsv')return stockCsv();
+  if(a==='rollover'){if(t.dataset.armed!=='1'){t.dataset.armed='1';t.textContent='Tap again to confirm';return}
+    S.stock.forEach(function(i){i.open=Math.max(0,closing(i));i.issue=0});save();toast('Closing stock carried forward');return render()}
+  if(a==='connect')return connect();
+  if(a==='disconnect'){if(t.dataset.armed!=='1'){t.dataset.armed='1';t.textContent='Tap again to disconnect';return}return disconnect()}
+  }
+  var r=e.target.closest('[data-open]');if(r)go('dist',r.dataset.open);
+});
+document.addEventListener('keydown',function(e){if(e.key==='Enter'){var r=e.target.closest&&e.target.closest('.row[data-open]');if(r)go('dist',r.dataset.open)}});
+document.addEventListener('input',function(e){
+  var id=e.target.id;
+  if(id==='search'||id==='ssearch'){var v=e.target.value;if(id==='search')q=v;else sq=v;var pos=v.length;render();var s=document.getElementById(id);s.focus();s.setSelectionRange(pos,pos)}
+});
+document.addEventListener('change',function(e){
+  var el=e.target;
+  if(el.id==='lang'){ocrLang=el.value;return}
+  if(el.id==='cam'||el.id==='gal'){return startScan(el.files[0])}
+  if(el.dataset.i){
+    var it=S.stock.filter(function(x){return x.id===el.dataset.i})[0];if(!it)return;
+    var f=el.dataset.f;
+    if(f==='name'){var nv=el.value.trim();if(nv)it.name=nv;el.value=it.name}
+    else{it[f]=Math.max(0,parseFloat(el.value)||0);el.value=fq(it[f])}
+    save();var c=document.getElementById('cl-'+it.id);if(c){var cv=closing(it);c.textContent=fq(cv);c.classList.toggle('due',cv<0)}
+    var sv=document.getElementById('skval');if(sv)sv.textContent='₹ '+money(stockValue());return;
+  }
+  if(el.dataset.r){syncRows();var rr=sc.rows.filter(function(x){return x.id===el.dataset.r})[0];if(rr&&rr.flag&&el.dataset.f!=='name')rr.flag='';return}
+  if(el.id==='rf'&&el.files[0]){
+    var fr=new FileReader();fr.onload=function(){try{var p=JSON.parse(fr.result);if(!p||!Array.isArray(p.ds))throw 0;S=norm(p);save();toast('Backup restored');go('home')}catch(x){toast('That file is not a valid backup')}};fr.readAsText(el.files[0]);
+  }
+});
+document.getElementById('n-home').onclick=function(){go('home')};
+document.getElementById('n-list').onclick=function(){go('list')};
+document.getElementById('n-stock').onclick=function(){go('stock')};
+document.getElementById('n-set').onclick=function(){go('set')};
+
+/* ---------- customers (khata) ---------- */
+var cc=null,cadd=false,ctype='b',cq='';
+function cfind(id){return S.cust.filter(function(c){return c.id===id})[0]}
+function ct(c){var b=0,p=0;c.e.forEach(function(x){if(x.t==='b')b+=Number(x.amt);else p+=Number(x.amt)});return{b:b,p:p,r:b-p}}
+function crow(c){var t=ct(c);return '<div class="row" tabindex="0" role="button" data-copen="'+c.id+'"><div style="display:flex;gap:10px;align-items:center"><div class="av">'+esc((c.name||'?').charAt(0).toUpperCase())+'</div><div><div class="n">'+esc(c.name)+'</div><div class="sub">'+esc(c.vil)+(c.phone?' · '+esc(c.phone):'')+'</div></div></div><div class="amt '+(t.r>0?'due':'ok')+'">₹ '+money(t.r)+'</div></div>'}
+function custList(){
+  var f=S.cust.filter(function(c){var k=cq.toLowerCase();return (c.name+' '+c.vil+' '+c.phone).toLowerCase().indexOf(k)>-1});
+  var owe=S.cust.reduce(function(t,c){return t+Math.max(0,ct(c).r)},0);
+  return '<div class="top"><h1 style="flex:1">Customers</h1><button class="btn sm" data-cact="toggle">'+(cadd?'Close':'Add customer')+'</button></div><div class="sub">Customers owe you ₹ '+money(owe)+'. Kept separate from distributor totals.</div>'+
+  (cadd?'<div class="form"><label>Customer name</label><input id="cn" autocomplete="off"><div class="two"><div><label>Mobile no.</label><input id="cp" inputmode="tel"></div><div><label>Village</label><input id="cv"></div></div><div style="margin-top:12px"><button class="btn" data-cact="save">Save customer</button></div></div>':'')+
+  (S.cust.length>3?'<input id="csearch" placeholder="Search name, village or mobile" value="'+esc(cq)+'" style="margin:10px 0">':'<div style="height:8px"></div>')+
+  (f.length?f.map(crow).join(''):'<div class="empty">'+(S.cust.length?'No match.':'No customers yet. Tap “Add customer”.')+'</div>');
+}
+function custDet(c){
+  var t=ct(c),isB=ctype==='b',arr=c.e.map(function(x,i){return{x:x,i:i}}).sort(function(a,b){return a.x.date<b.x.date?-1:a.x.date>b.x.date?1:a.i-b.i}),bal=0;
+  arr.forEach(function(o){bal+=(o.x.t==='b'?1:-1)*Number(o.x.amt);o.bal=bal});arr.reverse();
+  var h='',last='';
+  arr.forEach(function(o){var x=o.x;
+    if(x.date!==last){h+='<div class="dh">'+fd(x.date)+'</div>';last=x.date}
+    h+='<div class="le"><div><span class="tg '+x.t+'">'+(x.t==='b'?'Purchase':'Received')+'</span>'+esc(x.items||'')+'</div><div class="a '+(x.t==='b'?'due':'ok')+'">'+(x.t==='b'?'+':'−')+' ₹ '+money(x.amt)+'</div><div><button class="btn del" style="padding:0" data-cdel="'+x.id+'">Remove</button></div><div class="bl">Left ₹ '+money(o.bal)+'</div></div>'});
+  return '<div class="top"><button class="btn alt sm" data-cact="back">Back</button><h1 style="flex:1;margin:0 0 0 6px">'+esc(c.name)+'</h1></div>'+
+  '<div class="sub">'+esc(c.vil)+(c.phone?' · <a class="call" href="tel:'+esc(c.phone)+'">'+esc(c.phone)+'</a>':'')+'</div>'+
+  '<div class="hero" style="margin-top:12px"><div>Net amount left</div><div class="big">₹ '+money(t.r)+'</div></div>'+
+  '<div class="grid"><div class="stat"><span class="sub">Total purchase</span><b>₹ '+money(t.b)+'</b></div><div class="stat"><span class="sub">Amount received</span><b class="ok">₹ '+money(t.p)+'</b></div></div>'+
+  '<div style="margin-top:10px"><button class="btn" style="width:100%" data-cact="pdf">Download bill (PDF)</button></div>'+
+  '<div class="tabs" role="tablist"><button role="tab" aria-selected="'+isB+'" data-ctype="b">Purchase</button><button role="tab" aria-selected="'+!isB+'" data-ctype="p">Amount received</button></div>'+
+  '<div class="form"><label>Date</label><input type="date" id="cd" value="'+today()+'">'+
+  '<label>'+(isB?'Items purchased':'Note (optional)')+'</label><input id="ci" autocomplete="off" placeholder="'+(isB?'e.g. Wheat seed 5 kg, Urea 2 bag':'e.g. Cash, UPI')+'">'+
+  '<label>Amount (₹)</label><input id="ca" type="number" inputmode="decimal" min="0" step="0.01"><div style="margin-top:12px"><button class="btn" data-cact="entry">'+(isB?'Add purchase':'Save amount received')+'</button></div></div>'+
+  '<div class="stat">'+(h||'<div class="empty">No entries yet.</div>')+'</div>'+
+  '<div style="margin-top:12px"><button class="btn del" data-cact="del">Delete customer</button></div>';
+}
+var _r=render;
+render=function(){
+  var isC=view==='cust'||view==='cdet';
+  if(isC){if(view==='cdet'&&!cfind(cc))view='cust';
+    ['home','list','stock','set'].forEach(function(k){document.getElementById('n-'+k).setAttribute('aria-current','false')});
+    document.getElementById('app').innerHTML=view==='cust'?custList():custDet(cfind(cc));
+  }else _r();
+  document.getElementById('n-cust').setAttribute('aria-current',(view==='cust'||view==='cdet')?'page':'false');
+};
+var _h=home;
+home=function(){
+  var B=0,P=0;S.ds.forEach(function(d){var t=tot(d);B+=t.b;P+=t.p});var pc=B>0?Math.min(100,Math.round(P/B*100)):0;
+  var owe=S.cust.reduce(function(t,c){return t+Math.max(0,ct(c).r)},0);
+  return _h().replace('</div></div><div class="grid">','</div><div class="pbar"><i style="width:'+pc+'%"></i></div><div class="pl">'+pc+'% of bills paid</div></div><div class="grid">')
+   .replace('<h2>Highest dues</h2>','<div class="stat" style="margin-top:10px;cursor:pointer;border-left:4px solid var(--gold)" data-copen="" role="button" tabindex="0"><span class="sub">Customers owe you ('+S.cust.length+' customers)</span><b>₹ '+money(owe)+'</b></div><h2>Highest dues</h2>');
+};
+document.getElementById('n-cust').onclick=function(){if(sc&&sc.st==='read')return;view='cust';cc=null;cadd=false;render();window.scrollTo(0,0)};
+document.addEventListener('click',function(e){
+  var t=e.target.closest('[data-copen],[data-cact],[data-ctype],[data-cdel]');if(!t)return;
+  if(t.hasAttribute('data-copen')){if(t.dataset.copen){view='cdet';cc=t.dataset.copen;ctype='b'}else{view='cust';cc=null}render();return window.scrollTo(0,0)}
+  if(t.dataset.ctype){ctype=t.dataset.ctype;return render()}
+  var c=cfind(cc);
+  if(t.dataset.cdel){if(t.dataset.armed!=='1'){t.dataset.armed='1';t.textContent='Tap again to remove';return}
+    c.e=c.e.filter(function(x){return x.id!==t.dataset.cdel});save();return render()}
+  var a=t.dataset.cact;
+  if(a==='toggle'){cadd=!cadd;return render()}
+  if(a==='pdf')return custPdf(c);
+  if(a==='back'){view='cust';cc=null;return render()}
+  if(a==='save'){var n=document.getElementById('cn').value.trim();if(!n)return toast('Enter the customer name');
+    var o={id:uid(),name:n,phone:document.getElementById('cp').value.trim(),vil:document.getElementById('cv').value.trim(),e:[]};S.cust.push(o);save();cadd=false;view='cdet';cc=o.id;ctype='b';return render()}
+  if(a==='entry'){var am=parseFloat(document.getElementById('ca').value),dt=document.getElementById('cd').value,it=document.getElementById('ci').value.trim();
+    if(!(am>0))return toast('Enter an amount');if(!dt)return toast('Pick a date');
+    if(ctype==='b'&&!it)return toast('Enter the items purchased');
+    c.e.push({id:uid(),t:ctype,date:dt,items:it,amt:am});save();toast(ctype==='b'?'Purchase added':'Amount received saved');return render()}
+  if(a==='del'){if(t.dataset.armed!=='1'){t.dataset.armed='1';t.textContent='Tap again to delete customer';return}
+    S.cust=S.cust.filter(function(x){return x.id!==cc});save();view='cust';cc=null;return render()}
+});
+document.addEventListener('input',function(e){if(e.target.id==='csearch'){cq=e.target.value;var pos=cq.length;render();var s=document.getElementById('csearch');s.focus();s.setSelectionRange(pos,pos)}});
+render();startCloud();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
+</script>
+</body>
+</html>
